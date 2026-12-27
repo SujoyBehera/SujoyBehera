@@ -12,7 +12,7 @@
     &nbsp;·&nbsp;
     <a href="https://github.com/SujoyBehera/python-backend-ai"><b>🐍 python-backend-ai</b></a>
     &nbsp;·&nbsp;
-    <a href="https://github.com/SujoyBehera/Nexus_Tab"><b>⚡ Nexus_Tab</b></a>
+    <a href="https://github.com/SujoyBehera/cpp-dsa-mastery"><b>⚙️ cpp-dsa-mastery</b></a>
     &nbsp;·&nbsp;
     <a href="https://github.com/SujoyBehera/leetcode-sols"><b>⚔️ leetcode-sols</b></a>
     &nbsp;·&nbsp;

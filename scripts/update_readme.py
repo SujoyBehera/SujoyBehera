@@ -21,6 +21,8 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS_DIR = os.path.join(ROOT_DIR, "assets")
 AVATAR_FILE = os.path.join(ASSETS_DIR, "avatar.jpg")
 USERNAME = "SujoyBehera"
+EXCLUDED_REPOS = {"Nexus_Tab"}
+EXCLUDED_LANGS = {"HTML", "TypeScript"}
 
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
@@ -106,7 +108,8 @@ def fetch_via_graphql(token: str) -> dict:
                 lname = edge["node"]["name"]
                 share = edge["size"] / tot_sz
                 pct_by_lang[lname] = round(share * 100, 1)
-                repo_weighted[lname] = repo_weighted.get(lname, 0.0) + share
+                if node["name"] not in EXCLUDED_REPOS and lname not in EXCLUDED_LANGS:
+                    repo_weighted[lname] = repo_weighted.get(lname, 0.0) + share
 
         commits = 0
         if node.get("defaultBranchRef") and node["defaultBranchRef"].get("target"):
@@ -248,7 +251,6 @@ def generate_header_svg(data: dict):
     pills = [
         ("C++", "#f34b7d", 74),
         ("Python", "#38bdf8", 90),
-        ("TypeScript", "#818cf8", 112),
         ("Java", "#f59e0b", 74),
     ]
     pills_svg = []
@@ -470,7 +472,10 @@ def generate_city_svg(data: dict):
 # ==============================================================================
 def generate_bottom_svg(data: dict):
     W, H = 1000, 305
-    rw = data.get("repo_weighted_pct", {})
+    rw_raw = data.get("repo_weighted_pct", {})
+    rw_filtered = {k: v for k, v in rw_raw.items() if k not in EXCLUDED_LANGS}
+    rw_tot = sum(rw_filtered.values()) or 1.0
+    rw = {k: round(v / rw_tot * 100, 1) for k, v in sorted(rw_filtered.items(), key=lambda x: -x[1])}
     palette = [
         ("#a855f7", "#d946ef"),
         ("#f97316", "#fb7185"),
@@ -479,6 +484,8 @@ def generate_bottom_svg(data: dict):
         ("#facc15", "#f59e0b"),
     ]
     top_langs = list(rw.items())[:5]
+    max_pct = max((pct for _, pct in top_langs), default=1.0)
+    scale_max = max(max_pct * 1.08, 1.0)
 
     lang_rows_svg = []
     defs_grads = []
@@ -493,7 +500,7 @@ def generate_bottom_svg(data: dict):
             f'</linearGradient>'
         )
         ry = 108 + idx * 37
-        fill_w = max(14, min(bar_max_w, bar_max_w * (pct / 32.0)))
+        fill_w = max(14, min(bar_max_w, bar_max_w * (pct / scale_max)))
         pct_disp = f"{round(pct)}%"
         lang_rows_svg.append(f'''
         <g transform="translate(28, {ry})">
@@ -506,15 +513,15 @@ def generate_bottom_svg(data: dict):
 
     # Lookup live stars & commits for our 2 featured repos so they auto-update too!
     repos_by_name = {r["name"]: r for r in data["repos"]}
-    r_py = repos_by_name.get("python-backend-ai", {"stars": 2, "commits": 16, "pct_by_lang": {"Python": 100}})
-    r_nx = repos_by_name.get("Nexus_Tab", {"stars": 1, "commits": 50, "pct_by_lang": {"TypeScript": 69}})
+    r_py = repos_by_name.get("python-backend-ai", {"stars": 2, "commits": 35, "pct_by_lang": {"Python": 100}})
+    r_cpp = repos_by_name.get("cpp-dsa-mastery", {"stars": 1, "commits": 6, "pct_by_lang": {"C++": 100}})
 
     py_pct = round(r_py.get("pct_by_lang", {}).get("Python", 100))
-    nx_pct = round(r_nx.get("pct_by_lang", {}).get("TypeScript", 69))
+    cpp_pct = round(r_cpp.get("pct_by_lang", {}).get("C++", 100))
     py_stars = r_py.get("stars", 2)
-    nx_stars = r_nx.get("stars", 1)
-    py_commits = r_py.get("commits") or 16
-    nx_commits = r_nx.get("commits") or 50
+    cpp_stars = r_cpp.get("stars", 1)
+    py_commits = r_py.get("commits") or 35
+    cpp_commits = r_cpp.get("commits") or 6
 
     def project_mini_card(x, y, w, h, name, line1, line2, pct, ring_c1, ring_c2, tag1, tag2, footer_txt, ring_id):
         r_rad = 19.5
@@ -563,13 +570,13 @@ def generate_bottom_svg(data: dict):
     )
     card2 = project_mini_card(
         x=744, y=102, w=236, h=176,
-        name="Nexus_Tab",
-        line1="Autonomous cybernetic",
-        line2="in-browser MV3 AI agent.",
-        pct=nx_pct, ring_c1="#f97316", ring_c2="#ec4899",
-        tag1="typescript", tag2="mv3-ai",
-        footer_txt=f"★ {nx_stars}  ·  {nx_commits} commits  ·  MV3",
-        ring_id="ringTs"
+        name="cpp-dsa-mastery",
+        line1="Pattern-first C++20 DSA:",
+        line2="invariants & Big-O proofs.",
+        pct=cpp_pct, ring_c1="#f43f5e", ring_c2="#fb923c",
+        tag1="cpp-20", tag2="dsa-lld",
+        footer_txt=f"★ {cpp_stars}  ·  {cpp_commits} commits  ·  C++",
+        ring_id="ringCpp"
     )
 
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" fill="none">
