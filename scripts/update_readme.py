@@ -22,7 +22,7 @@ ASSETS_DIR = os.path.join(ROOT_DIR, "assets")
 AVATAR_FILE = os.path.join(ASSETS_DIR, "avatar.jpg")
 USERNAME = "SujoyBehera"
 EXCLUDED_REPOS = {"Nexus_Tab"}
-EXCLUDED_LANGS = {"HTML", "TypeScript"}
+EXCLUDED_LANGS = {"HTML", "TypeScript", "CSS", "JavaScript"}
 
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
@@ -487,6 +487,27 @@ def generate_bottom_svg(data: dict):
     max_pct = max((pct for _, pct in top_langs), default=1.0)
     scale_max = max(max_pct * 1.08, 1.0)
 
+    # Balance vertical spacing cleanly when fewer than 5 languages are shown
+    n_langs = len(top_langs)
+    if n_langs <= 3:
+        y_start, y_step = 124, 56
+    elif n_langs == 4:
+        y_start, y_step = 114, 45
+    else:
+        y_start, y_step = 108, 37
+
+    # Largest-remainder integer rounding so displayed shares sum cleanly to 100%
+    raw_vals = [pct for _, pct in top_langs]
+    if top_langs and abs(sum(raw_vals) - 100.0) < 0.5:
+        floors = [int(math.floor(v)) for v in raw_vals]
+        rem = 100 - sum(floors)
+        order = sorted(range(len(raw_vals)), key=lambda i: -(raw_vals[i] - floors[i]))
+        for i in order[:max(0, rem)]:
+            floors[i] += 1
+        disp_pcts = floors
+    else:
+        disp_pcts = [round(v) for v in raw_vals]
+
     lang_rows_svg = []
     defs_grads = []
     bar_x = 186
@@ -499,9 +520,9 @@ def generate_bottom_svg(data: dict):
             f'<stop offset="0%" stop-color="{c1}"/><stop offset="100%" stop-color="{c2}"/>'
             f'</linearGradient>'
         )
-        ry = 108 + idx * 37
+        ry = y_start + idx * y_step
         fill_w = max(14, min(bar_max_w, bar_max_w * (pct / scale_max)))
-        pct_disp = f"{round(pct)}%"
+        pct_disp = f"{disp_pcts[idx]}%"
         lang_rows_svg.append(f'''
         <g transform="translate(28, {ry})">
           <circle cx="7" cy="8" r="4.5" fill="{c1}"/>
